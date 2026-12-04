@@ -29,21 +29,35 @@ logger.info('Starting UGC Project Server', {
 });
 
 // Middleware - CORS
-const configuredClientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+const configuredClientUrls = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((url) => url.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+
 const allowedClientUrls = new Set([
-  configuredClientUrl,
+  ...configuredClientUrls,
   'http://localhost:5173',
   'http://localhost:5174',
 ]);
 
+const isAllowedOrigin = (origin?: string): boolean => {
+  if (!origin) return true;
+  const normalized = origin.replace(/\/$/, '');
+  if (allowedClientUrls.has(normalized)) return true;
+  if (/^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(normalized)) return true;
+  return false;
+};
+
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedClientUrls.has(origin)) {
+    if (isAllowedOrigin(origin)) {
       return callback(null, true);
     }
     return callback(new Error('Origin is not allowed by CORS'));
   },
-  credentials: true
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 }))
 logger.info('CORS middleware registered');
 
