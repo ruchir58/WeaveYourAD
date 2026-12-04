@@ -93,36 +93,40 @@ app.use(errorLogger);
 Sentry.setupExpressErrorHandler(app);
 logger.info('Sentry error handler registered');
 
-// Start server
-const server = app.listen(PORT, '127.0.0.1', () => {
-  logger.info(`Server started successfully`, {
-    port: PORT,
-    url: `http://127.0.0.1:${PORT}`,
-    timeout: '300000ms (5 minutes)',
+// Start server only in non-serverless environments (local / VM)
+if (!process.env.VERCEL) {
+  const server = app.listen(PORT, '127.0.0.1', () => {
+    logger.info(`Server started successfully`, {
+      port: PORT,
+      url: `http://127.0.0.1:${PORT}`,
+      timeout: '300000ms (5 minutes)',
+    });
+    console.log(`Server is running at http://127.0.0.1:${PORT}`);
   });
-  console.log(`Server is running at http://127.0.0.1:${PORT}`);
-});
 
-// Set server timeout (5 minutes for long-running AI operations)
-server.setTimeout(300000);
-logger.info('Server timeout configured', { timeout: '300000ms' });
+  // Set server timeout (5 minutes for long-running AI operations)
+  server.setTimeout(300000);
+  logger.info('Server timeout configured', { timeout: '300000ms' });
 
-// Graceful shutdown handling
-process.on('SIGTERM', () => {
-  logger.info('SIGTERM signal received - starting graceful shutdown');
-  server.close(() => {
-    logger.info('Server closed - all connections terminated');
-    process.exit(0);
+  // Graceful shutdown handling
+  process.on('SIGTERM', () => {
+    logger.info('SIGTERM signal received - starting graceful shutdown');
+    server.close(() => {
+      logger.info('Server closed - all connections terminated');
+      process.exit(0);
+    });
   });
-});
 
-process.on('SIGINT', () => {
-  logger.info('SIGINT signal received - starting graceful shutdown');
-  server.close(() => {
-    logger.info('Server closed - all connections terminated');
-    process.exit(0);
+  process.on('SIGINT', () => {
+    logger.info('SIGINT signal received - starting graceful shutdown');
+    server.close(() => {
+      logger.info('Server closed - all connections terminated');
+      process.exit(0);
+    });
   });
-});
+}
+
+export default app;
 
 // Log unhandled rejections and exceptions
 process.on('unhandledRejection', (reason, promise) => {

@@ -19,29 +19,37 @@ const consoleFormat = winston.format.combine(
     })
 );
 
+const isVercel = Boolean(process.env.VERCEL);
+
 // Create the Winston logger instance
 const logger = winston.createLogger({
     level: process.env.LOG_LEVEL || 'info',
     format: logFormat,
-    transports: [
-        // Write all logs to combined.log
-        new winston.transports.File({
-            filename: path.join('logs', 'combined.log'),
-            maxsize: 5242880, // 5MB
-            maxFiles: 5,
-        }),
-        // Write error logs to error.log
-        new winston.transports.File({
-            filename: path.join('logs', 'error.log'),
-            level: 'error',
-            maxsize: 5242880, // 5MB
-            maxFiles: 5,
-        }),
-    ],
+    transports: isVercel
+        ? [
+              new winston.transports.Console({
+                  format: consoleFormat,
+              }),
+          ]
+        : [
+              // Write all logs to combined.log
+              new winston.transports.File({
+                  filename: path.join('logs', 'combined.log'),
+                  maxsize: 5242880, // 5MB
+                  maxFiles: 5,
+              }),
+              // Write error logs to error.log
+              new winston.transports.File({
+                  filename: path.join('logs', 'error.log'),
+                  level: 'error',
+                  maxsize: 5242880, // 5MB
+                  maxFiles: 5,
+              }),
+          ],
 });
 
-// Add console transport for non-production environments
-if (process.env.NODE_ENV !== 'production') {
+// Add console transport for non-production environments (when not already added on Vercel)
+if (!isVercel && process.env.NODE_ENV !== 'production') {
     logger.add(new winston.transports.Console({
         format: consoleFormat,
     }));
